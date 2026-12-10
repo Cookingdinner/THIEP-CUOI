@@ -469,7 +469,7 @@ footer p{color:var(--ink-soft);font-size:14px;max-width:340px;margin:8px auto 0}
 
 <button class="fab" id="toWish" aria-label="Gửi lời chúc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v11H8l-4 4z"/></svg></button>
 <button class="fab" id="music" aria-label="Bật/tắt nhạc"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></button>
-<audio id="audio" loop preload="none"></audio>
+<audio id="audio" loop preload="auto" playsinline webkit-playsinline></audio>
 <div id="lightbox"><button id="lb-close" aria-label="Đóng">×</button><button id="lb-prev" aria-label="Ảnh trước">‹</button><img alt=""><button id="lb-next" aria-label="Ảnh sau">›</button></div>
 <div class="toast" id="toast"></div>
 
@@ -749,9 +749,13 @@ let userPaused = false;
 mBtn.onclick = e => { e.stopPropagation(); userPaused = isPlaying; isPlaying ? pause() : play(); };
 // Phát nhạc ngay khi mở link. Nếu trình duyệt chặn tự phát có tiếng (iPhone, Chrome điện thoại…),
 // nhạc sẽ bật ở lần chạm đầu tiên bất kỳ đâu trên màn hình.
+// iPhone: phát như ứng dụng nghe nhạc, để vẫn có tiếng khi gạt công tắc im lặng (iOS 17+)
+try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
 play();
-["pointerdown", "touchstart", "touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, () => {
-  if (!isPlaying && !userPaused) play();
+// iPhone chỉ cho phát nhạc ở lúc nhấc tay (touchend/click), không phải lúc vừa chạm
+["touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, () => {
+  if (isPlaying || userPaused) return;
+  if (mode === "mp3") { audio.muted = false; audio.play().catch(() => {}); } else play();
 }, { passive: true, capture: true }));
 
 /* Hoa nhỏ ở góc các khối màu */
