@@ -1,0 +1,6 @@
+# Không đưa những file này lên mạng
+*.mp4
+*.mov
+desktop.ini
+Thumbs.db
+.vscode/

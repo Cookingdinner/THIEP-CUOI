@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tạo link mời</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Quicksand:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5ebe8;--paper:#fffaf8;--ink:#5b3d36;--soft:#8a6a63;--line:#e2ccc6;--card:#5e3d35;--card-ink:#f8eeea;
+  --script:"Great Vibes","Times New Roman",serif;--sans:"Quicksand","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;padding:28px 16px 60px}
+.wrap{max-width:640px;margin:0 auto}
+h1{font-family:var(--script);font-weight:400;font-size:48px;text-align:center;line-height:1.2}
+.lead{text-align:center;color:var(--soft);font-size:14px;margin:4px 0 24px}
+.box{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:14px}
+label{display:grid;gap:6px;font-size:13px;font-weight:600}
+label small{font-weight:400;color:var(--soft)}
+input,select,textarea{font:inherit;font-size:15px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:6px;padding:10px 12px;width:100%}
+textarea{resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid #e9cfc9;border-color:var(--soft)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn{font:inherit;font-size:14px;font-weight:600;border:0;border-radius:999px;padding:11px 20px;background:var(--card);color:var(--card-ink);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+.btn.sm{font-size:12px;padding:7px 12px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:22px 0 10px}
+.actions h2{font-size:15px}
+.guest{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.guest .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.guest b{font-family:var(--script);font-weight:400;font-size:28px;line-height:1.2}
+.guest .tag{font-size:11px;color:var(--soft);white-space:nowrap}
+.guest .note{font-size:13px;color:var(--soft);font-style:italic}
+.guest input{font-size:12px;margin:6px 0 8px;color:var(--soft)}
+.guest .btns{display:flex;gap:8px;flex-wrap:wrap}
+.empty{text-align:center;color:var(--soft);font-size:14px;padding:20px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--card);color:var(--card-ink);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:.3s;pointer-events:none}
+.toast.show{opacity:1}
+@media (max-width:480px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Tạo link mời</h1>
+  <p class="lead">Mỗi khách một đường link riêng: thiệp sẽ ghi đúng tên, lời nhắn và tiệc của người đó.</p>
+
+  <div class="box">
+    <label>Link thiệp của bạn
+      <small>Link sau khi đưa thiệp lên mạng, ví dụ https://hung-linh.netlify.app/</small>
+      <input id="base" placeholder="https://ten-thiep.netlify.app/">
+    </label>
+    <div class="row">
+      <label>Tên cô dâu chú rể <small>dùng để soạn tin nhắn</small><input id="couple" value="Phi Hùng & Thuỳ Linh"></label>
+      <label>Tiệc mặc định
+        <small>khách không ghi riêng sẽ theo lựa chọn này</small>
+        <select id="party"><option value="">Cả hai tiệc</option><option value="trai">Chỉ tiệc nhà trai</option><option value="gai">Chỉ tiệc nhà gái</option></select>
+      </label>
+    </div>
+    <label>Danh sách khách mời
+      <small>Mỗi dòng một khách. Có thể ghi thêm tiệc và lời nhắn riêng, cách nhau bằng dấu |</small>
+      <textarea id="list" rows="7" placeholder="Cô Huệ và gia đình | gai | Cháu rất mong cô đến sớm ạ!
+Anh Nam
+Chị Mai và anh Tuấn | trai
+Bạn Long | | Nhớ đến sớm uống với tao nhé!"></textarea>
+    </label>
+    <button class="btn" id="make">Tạo link</button>
+  </div>
+
+  <div class="actions">
+    <h2 id="count">Chưa có link nào</h2>
+    <button class="btn ghost sm" id="copyAll" hidden>Sao chép tất cả</button>
+  </div>
+  <div id="out"><p class="empty">Nhập danh sách khách rồi bấm “Tạo link”.</p></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const KEY = "tao-link-v1";
+const store = { get(){ try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } },
+                set(v){ try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} } };
+
+// Gợi ý link thiệp: nếu trang này đang chạy trên mạng thì lấy luôn thư mục hiện tại
+const saved = store.get();
+const guess = /^https?:$/.test(location.protocol) ? location.href.replace(/[^/]*([?#].*)?$/, "") : "";
+$("#base").value = saved.base || guess;
+if (saved.couple) $("#couple").value = saved.couple;
+if (saved.party) $("#party").value = saved.party;
+if (saved.list) $("#list").value = saved.list;
+
+const PARTY = { trai: "Tiệc nhà trai", gai: "Tiệc nhà gái", "": "Cả hai tiệc" };
+let rows = [];
+
+function build(){
+  let base = $("#base").value.trim();
+  if (!base) { toast("Hãy nhập link thiệp trước"); $("#base").focus(); return; }
+  if (!/^https?:\/\//i.test(base)) base = "https://" + base;
+  const defParty = $("#party").value, couple = $("#couple").value.trim();
+  store.set({ base: $("#base").value.trim(), couple, party: defParty, list: $("#list").value });
+
+  rows = $("#list").value.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(line => {
+    const [name, p = "", ...rest] = line.split("|").map(s => s.trim());
+    const pp = p.toLowerCase().replace("nhà ", "");
+    const party = pp === "trai" || pp === "gai" || pp === "gái" ? (pp === "trai" ? "trai" : "gai") : defParty;
+    const note = rest.join(" | ").trim();
+    const u = new URL(base);
+    u.searchParams.set("to", name);
+    if (party) u.searchParams.set("tiec", party);
+    if (note) u.searchParams.set("loi", note);
+    const link = u.toString();
+    const msg = `Trân trọng kính mời ${name} tới dự lễ cưới của ${couple}. Thiệp mời: ${link}`;
+    return { name, party, note, link, msg };
+  });
+  render();
+}
+
+function render(){
+  $("#count").textContent = rows.length ? `${rows.length} link mời` : "Chưa có link nào";
+  $("#copyAll").hidden = !rows.length;
+  $("#out").innerHTML = rows.length ? rows.map((r, i) => `<div class="guest">
+    <div class="top"><b>${esc(r.name)}</b><span class="tag">${PARTY[r.party]}</span></div>
+    ${r.note ? `<div class="note">“${esc(r.note)}”</div>` : ""}
+    <input readonly value="${esc(r.link)}" onclick="this.select()">
+    <div class="btns">
+      <button class="btn sm" data-act="copy" data-i="${i}">Sao chép link</button>
+      <button class="btn ghost sm" data-act="msg" data-i="${i}">Sao chép kèm lời mời</button>
+      <a class="btn ghost sm" href="${esc(r.link)}" target="_blank" rel="noopener" style="text-decoration:none">Xem thử</a>
+      ${navigator.share ? `<button class="btn ghost sm" data-act="share" data-i="${i}">Gửi…</button>` : ""}
+    </div></div>`).join("") : `<p class="empty">Danh sách đang trống.</p>`;
+}
+
+function copy(text, ok){ (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast(ok), () => prompt("Sao chép thủ công:", text)); }
+function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2000); }
+
+$("#make").onclick = build;
+$("#copyAll").onclick = () => copy(rows.map(r => `${r.name}: ${r.link}`).join("\n"), "Đã sao chép tất cả link");
+$("#out").addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const r = rows[b.dataset.i];
+  if (b.dataset.act === "copy") copy(r.link, "Đã sao chép link của " + r.name);
+  if (b.dataset.act === "msg") copy(r.msg, "Đã sao chép lời mời");
+  if (b.dataset.act === "share") navigator.share({ title: "Thiệp mời cưới", text: r.msg }).catch(() => {});
+});
+</script>
+</body>
+</html>
