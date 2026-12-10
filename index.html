@@ -745,7 +745,12 @@ function pause(){
   if (mode === "mp3") audio.pause(); else if (ytReady) yt.pauseVideo();
   setPlaying(false);
 }
-mBtn.onclick = () => isPlaying ? pause() : play();
+let userPaused = false;
+mBtn.onclick = e => { e.stopPropagation(); userPaused = isPlaying; isPlaying ? pause() : play(); };
+// Dự phòng cho điện thoại: nếu lúc mở thiệp nhạc bị chặn, lần chạm/vuốt kế tiếp sẽ bật nhạc
+["touchend", "click"].forEach(ev => document.addEventListener(ev, () => {
+  if (opened && !isPlaying && !userPaused) play();
+}, { passive: true }));
 
 /* Hoa nhỏ ở góc các khối màu */
 document.querySelectorAll(".card").forEach(c => c.insertAdjacentHTML("beforeend",
