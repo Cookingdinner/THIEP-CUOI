@@ -747,10 +747,12 @@ function pause(){
 }
 let userPaused = false;
 mBtn.onclick = e => { e.stopPropagation(); userPaused = isPlaying; isPlaying ? pause() : play(); };
-// Dự phòng cho điện thoại: nếu lúc mở thiệp nhạc bị chặn, lần chạm/vuốt kế tiếp sẽ bật nhạc
-["touchend", "click"].forEach(ev => document.addEventListener(ev, () => {
-  if (opened && !isPlaying && !userPaused) play();
-}, { passive: true }));
+// Phát nhạc ngay khi mở link. Nếu trình duyệt chặn tự phát có tiếng (iPhone, Chrome điện thoại…),
+// nhạc sẽ bật ở lần chạm đầu tiên bất kỳ đâu trên màn hình.
+play();
+["pointerdown", "touchstart", "touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, () => {
+  if (!isPlaying && !userPaused) play();
+}, { passive: true, capture: true }));
 
 /* Hoa nhỏ ở góc các khối màu */
 document.querySelectorAll(".card").forEach(c => c.insertAdjacentHTML("beforeend",
