@@ -728,12 +728,15 @@ function useYoutube(){
   const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s);
 }
 if (CONFIG.music) {
-  audio.preload = "metadata"; audio.src = CONFIG.music;
-  audio.addEventListener("loadedmetadata", () => { if (mode !== "yt") { mode = "mp3"; if (wantPlay) play(); } }, { once: true });
-  audio.addEventListener("error", useYoutube, { once: true });
+  // Điện thoại (iPhone, Zalo, Messenger) không tải trước nhạc, nên coi như có mp3 ngay
+  // và gọi play() trực tiếp lúc khách chạm con dấu; chỉ khi file lỗi mới chuyển sang YouTube.
+  mode = "mp3"; audio.preload = "auto"; audio.src = CONFIG.music;
+  audio.addEventListener("error", () => { setPlaying(false); useYoutube(); }, { once: true });
+  audio.addEventListener("playing", () => setPlaying(true));
+  audio.addEventListener("pause", () => setPlaying(false));
 } else useYoutube();
 function play(){
-  if (mode === "mp3") audio.play().then(() => setPlaying(true)).catch(() => {});
+  if (mode === "mp3") audio.play().catch(() => {});
   else if (mode === "yt" && ytReady) { yt.unMute(); yt.playVideo(); }
   else wantPlay = true;   // nhạc chưa tải xong: phát ngay khi sẵn sàng
 }
